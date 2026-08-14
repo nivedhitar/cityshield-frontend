@@ -22,9 +22,21 @@ function riskColor(label) {
 
 function App() {
   const [risks, setRisks] = useState([]);
+  const [simHazard, setSimHazard] = useState("Flood");
+  const [simSeverity, setSimSeverity] = useState(85);
+  const [simZone, setSimZone] = useState("A");
+  const [simResult, setSimResult] = useState(null);
 
   const fetchRisks = () => {
     axios.get(`${BACKEND_URL}/api/risk`).then(res => setRisks(res.data));
+  };
+
+  const triggerScenario = () => {
+    axios.post(`${BACKEND_URL}/api/simulate`, {
+      hazard: simHazard,
+      severity: simSeverity,
+      zone_id: simZone,
+    }).then(res => setSimResult(res.data));
   };
 
   useEffect(() => {
@@ -62,6 +74,46 @@ function App() {
           );
         })}
       </MapContainer>
+
+      <div style={{ border: "2px solid #333", borderRadius: 8, padding: 16, marginBottom: 20, background: "#f9fafb" }}>
+        <h3>🚨 Simulate Disaster</h3>
+        <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+          <select value={simHazard} onChange={e => setSimHazard(e.target.value)}>
+            <option>Flood</option>
+            <option>Cyclone</option>
+            <option>Earthquake</option>
+          </select>
+
+          <select value={simZone} onChange={e => setSimZone(e.target.value)}>
+            <option value="A">Zone A</option>
+            <option value="B">Zone B</option>
+            <option value="C">Zone C</option>
+            <option value="D">Zone D</option>
+          </select>
+
+          <input
+            type="number"
+            value={simSeverity}
+            onChange={e => setSimSeverity(e.target.value)}
+            min="0"
+            max="100"
+            style={{ width: 70 }}
+          />
+
+          <button onClick={triggerScenario} style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+            TRIGGER SCENARIO
+          </button>
+        </div>
+
+        {simResult && (
+          <div style={{ background: "white", padding: 12, borderRadius: 6, border: "1px solid #ddd" }}>
+            <p><b>{simResult.zone}</b> — {simResult.hazard} risk = {simResult.overall_risk} ({simResult.label})</p>
+            <p>🚑 Nearest rescue: {simResult.response.rescue_team.name} ({simResult.response.rescue_team.distance_km} km)</p>
+            <p>🏠 Nearest shelter: {simResult.response.shelter.name} ({simResult.response.shelter.distance_km} km)</p>
+            <p>🏥 Nearest hospital: {simResult.response.hospital.name} ({simResult.response.hospital.distance_km} km)</p>
+          </div>
+        )}
+      </div>
 
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>

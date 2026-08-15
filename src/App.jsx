@@ -26,9 +26,20 @@ function App() {
   const [simSeverity, setSimSeverity] = useState(85);
   const [simZone, setSimZone] = useState("A");
   const [simResult, setSimResult] = useState(null);
+  const [sosSeverity, setSosSeverity] = useState("Stranded");
+  const [sosNote, setSosNote] = useState("");
+  const [sosReports, setSosReports] = useState([]);
 
   const fetchRisks = () => {
-    axios.get(`${BACKEND_URL}/api/risk`).then(res => setRisks(res.data));
+    axios.get(`${BACKEND_URL}/api/risk`)
+      .then(res => setRisks(res.data))
+      .catch(() => console.log("Risk fetch failed — backend may be waking up"));
+  };
+
+  const fetchSosReports = () => {
+    axios.get(`${BACKEND_URL}/api/sos`)
+      .then(res => setSosReports(res.data))
+      .catch(() => console.log("SOS fetch failed — backend may be waking up"));
   };
 
   const triggerScenario = () => {
@@ -36,11 +47,42 @@ function App() {
       hazard: simHazard,
       severity: simSeverity,
       zone_id: simZone,
-    }).then(res => setSimResult(res.data));
+    })
+      .then(res => setSimResult(res.data))
+      .catch(() => console.log("Simulate call failed — backend may be waking up"));
+  };
+
+  const submitSos = () => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        axios.post(`${BACKEND_URL}/api/sos`, {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          severity: sosSeverity,
+          note: sosNote,
+        }).then(() => {
+          setSosNote("");
+          fetchSosReports();
+        }).catch(() => console.log("SOS submit failed — backend may be waking up"));
+      },
+      () => {
+        // fallback if location permission denied — still submit without coords
+        axios.post(`${BACKEND_URL}/api/sos`, {
+          lat: null,
+          lng: null,
+          severity: sosSeverity,
+          note: sosNote,
+        }).then(() => {
+          setSosNote("");
+          fetchSosReports();
+        }).catch(() => console.log("SOS submit failed — backend may be waking up"));
+      }
+    );
   };
 
   useEffect(() => {
     fetchRisks();
+    fetchSosReports();
     const interval = setInterval(fetchRisks, 30000); // refresh every 30s
     return () => clearInterval(interval);
   }, []);
@@ -113,6 +155,37 @@ function App() {
             <p>🏥 Nearest hospital: {simResult.response.hospital.name} ({simResult.response.hospital.distance_km} km)</p>
           </div>
         )}
+      </div>
+
+      <div style={{ border: "2px solid #333", borderRadius: 8, padding: 16, marginBottom: 20, background: "#fff7ed" }}>
+        <h3>🆘 Citizen SOS</h3>
+        <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+          <select value={sosSeverity} onChange={e => setSosSeverity(e.target.value)}>
+            <option>Stranded</option>
+            <option>Injured</option>
+            <option>Need Medical Help</option>
+          </select>
+          <input
+            type="text"
+            placeholder="Brief note (optional)"
+            value={sosNote}
+            onChange={e => setSosNote(e.target.value)}
+            style={{ flex: 1, minWidth: 150, padding: "6px 10px" }}
+          />
+          <button onClick={submitSos} style={{ background: "#ea580c", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+            SEND SOS
+          </button>
+        </div>
+
+        <div style={{ maxHeight: 150, overflowY: "auto" }}>
+          {sosReports.length === 0 && <p style={{ color: "#888" }}>No reports yet.</p>}
+          {sosReports.slice().reverse().map((r) => (
+            <div key={r.id} style={{ padding: 8, borderBottom: "1px solid #eee", fontSize: 14 }}>
+              <b>{r.severity}</b> — {r.note || "No additional details"}
+              {r.lat && <span style={{ color: "#888" }}> ({r.lat.toFixed(3)}, {r.lng.toFixed(3)})</span>}
+            </div>
+          ))}
+        </div>
       </div>
 
       <table style={{ width: "100%", borderCollapse: "collapse" }}>

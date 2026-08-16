@@ -20,6 +20,15 @@ function riskColor(label) {
   return "#22c55e";
 }
 
+const cardStyle = {
+  border: "1px solid rgba(255,255,255,0.15)",
+  borderRadius: 12,
+  padding: 16,
+  marginBottom: 20,
+  background: "rgba(255,255,255,0.06)",
+  backdropFilter: "blur(6px)",
+};
+
 function App() {
   const [risks, setRisks] = useState([]);
   const [simHazard, setSimHazard] = useState("Flood");
@@ -66,7 +75,6 @@ function App() {
         }).catch(() => console.log("SOS submit failed — backend may be waking up"));
       },
       () => {
-        // fallback if location permission denied — still submit without coords
         axios.post(`${BACKEND_URL}/api/sos`, {
           lat: null,
           lng: null,
@@ -83,135 +91,154 @@ function App() {
   useEffect(() => {
     fetchRisks();
     fetchSosReports();
-    const interval = setInterval(fetchRisks, 30000); // refresh every 30s
+    const interval = setInterval(fetchRisks, 30000);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div style={{ padding: 20, fontFamily: "sans-serif" }}>
-      <h1>CityShield AI</h1>
-      <p>Live multi-hazard risk dashboard</p>
+    <div style={{
+      minHeight: "100vh",
+      padding: "20px 20px 60px",
+      fontFamily: "sans-serif",
+      background: "linear-gradient(135deg, #0f172a 0%, #1e3a5f 45%, #164e63 100%)",
+      color: "#e2e8f0",
+    }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto" }}>
 
-      <MapContainer center={[13.0067, 80.2206]} zoom={11} style={{ height: "400px", width: "100%", marginBottom: 20 }}>
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; OpenStreetMap contributors'
-        />
-        {risks.map((zone) => {
-          const coords = ZONE_COORDS[zone.zone];
-          if (!coords) return null;
-          return (
-            <CircleMarker
-              key={zone.zone}
-              center={coords}
-              radius={20}
-              pathOptions={{ color: riskColor(zone.label), fillColor: riskColor(zone.label), fillOpacity: 0.6 }}
-            >
-              <Popup>
-                <b>{zone.zone}</b><br />
-                Overall Risk: {zone.overall_risk} ({zone.label})<br />
-                Flood: {zone.flood_risk} | Cyclone: {zone.cyclone_risk} | Earthquake: {zone.earthquake_risk}
-              </Popup>
-            </CircleMarker>
-          );
-        })}
-      </MapContainer>
+        <h1 style={{ color: "#fff", fontWeight: 800, letterSpacing: -0.5 }}>CityShield AI</h1>
+        <p style={{ color: "#94a3b8" }}>Live multi-hazard risk dashboard</p>
 
-      <div style={{ border: "2px solid #333", borderRadius: 8, padding: 16, marginBottom: 20, background: "#f9fafb" }}>
-        <h3>🚨 Simulate Disaster</h3>
-        <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-          <select value={simHazard} onChange={e => setSimHazard(e.target.value)}>
-            <option>Flood</option>
-            <option>Cyclone</option>
-            <option>Earthquake</option>
-          </select>
-
-          <select value={simZone} onChange={e => setSimZone(e.target.value)}>
-            <option value="A">Zone A</option>
-            <option value="B">Zone B</option>
-            <option value="C">Zone C</option>
-            <option value="D">Zone D</option>
-          </select>
-
-          <input
-            type="number"
-            value={simSeverity}
-            onChange={e => setSimSeverity(e.target.value)}
-            min="0"
-            max="100"
-            style={{ width: 70 }}
-          />
-
-          <button onClick={triggerScenario} style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
-            TRIGGER SCENARIO
-          </button>
+        <div style={{ display: "flex", gap: 16, marginBottom: 16, fontSize: 14, color: "#cbd5e1" }}>
+          <span>🟢 Low</span>
+          <span>🟡 Moderate</span>
+          <span>🟠 High</span>
+          <span>🔴 Critical</span>
         </div>
 
-        {simResult && (
-          <div style={{ background: "white", padding: 12, borderRadius: 6, border: "1px solid #ddd" }}>
-            <p><b>{simResult.zone}</b> — {simResult.hazard} risk = {simResult.overall_risk} ({simResult.label})</p>
-            <p>🚑 Nearest rescue: {simResult.response.rescue_team.name} ({simResult.response.rescue_team.distance_km} km)</p>
-            <p>🏠 Nearest shelter: {simResult.response.shelter.name} ({simResult.response.shelter.distance_km} km)</p>
-            <p>🏥 Nearest hospital: {simResult.response.hospital.name} ({simResult.response.hospital.distance_km} km)</p>
+        <MapContainer center={[13.0067, 80.2206]} zoom={11} style={{ height: "400px", width: "100%", marginBottom: 20, borderRadius: 12 }}>
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; OpenStreetMap contributors'
+          />
+          {risks.map((zone) => {
+            const coords = ZONE_COORDS[zone.zone];
+            if (!coords) return null;
+            return (
+              <CircleMarker
+                key={zone.zone}
+                center={coords}
+                radius={20}
+                pathOptions={{ color: riskColor(zone.label), fillColor: riskColor(zone.label), fillOpacity: 0.6 }}
+              >
+                <Popup>
+                  <b>{zone.zone}</b><br />
+                  Overall Risk: {zone.overall_risk} ({zone.label})<br />
+                  Flood: {zone.flood_risk} | Cyclone: {zone.cyclone_risk} | Earthquake: {zone.earthquake_risk}
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+
+        <div style={cardStyle}>
+          <h3 style={{ color: "#fff" }}>🚨 Simulate Disaster</h3>
+          <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+            <select value={simHazard} onChange={e => setSimHazard(e.target.value)}>
+              <option>Flood</option>
+              <option>Cyclone</option>
+              <option>Earthquake</option>
+            </select>
+
+            <select value={simZone} onChange={e => setSimZone(e.target.value)}>
+              <option value="A">Zone A</option>
+              <option value="B">Zone B</option>
+              <option value="C">Zone C</option>
+              <option value="D">Zone D</option>
+            </select>
+
+            <input
+              type="number"
+              value={simSeverity}
+              onChange={e => setSimSeverity(e.target.value)}
+              min="0"
+              max="100"
+              style={{ width: 70 }}
+            />
+
+            <button onClick={triggerScenario} style={{ background: "#dc2626", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+              TRIGGER SCENARIO
+            </button>
           </div>
-        )}
-      </div>
 
-      <div style={{ border: "2px solid #333", borderRadius: 8, padding: 16, marginBottom: 20, background: "#fff7ed" }}>
-        <h3>🆘 Citizen SOS</h3>
-        <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-          <select value={sosSeverity} onChange={e => setSosSeverity(e.target.value)}>
-            <option>Stranded</option>
-            <option>Injured</option>
-            <option>Need Medical Help</option>
-          </select>
-          <input
-            type="text"
-            placeholder="Brief note (optional)"
-            value={sosNote}
-            onChange={e => setSosNote(e.target.value)}
-            style={{ flex: 1, minWidth: 150, padding: "6px 10px" }}
-          />
-          <button onClick={submitSos} style={{ background: "#ea580c", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
-            SEND SOS
-          </button>
-        </div>
-
-        <div style={{ maxHeight: 150, overflowY: "auto" }}>
-          {sosReports.length === 0 && <p style={{ color: "#888" }}>No reports yet.</p>}
-          {sosReports.slice().reverse().map((r) => (
-            <div key={r.id} style={{ padding: 8, borderBottom: "1px solid #eee", fontSize: 14 }}>
-              <b>{r.severity}</b> — {r.note || "No additional details"}
-              {r.lat && <span style={{ color: "#888" }}> ({r.lat.toFixed(3)}, {r.lng.toFixed(3)})</span>}
+          {simResult && (
+            <div style={{ background: "rgba(255,255,255,0.9)", color: "#111", padding: 12, borderRadius: 6, border: "1px solid #ddd" }}>
+              <p><b>{simResult.zone}</b> — {simResult.hazard} risk = {simResult.overall_risk} ({simResult.label})</p>
+              <p>🚑 Nearest rescue: {simResult.response.rescue_team.name} ({simResult.response.rescue_team.distance_km} km)</p>
+              <p>🏠 Nearest shelter: {simResult.response.shelter.name} ({simResult.response.shelter.distance_km} km)</p>
+              <p>🏥 Nearest hospital: {simResult.response.hospital.name} ({simResult.response.hospital.distance_km} km)</p>
             </div>
-          ))}
+          )}
         </div>
-      </div>
 
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
-        <thead>
-          <tr style={{ textAlign: "left", borderBottom: "2px solid #ccc" }}>
-            <th>Zone</th>
-            <th>Flood</th>
-            <th>Cyclone</th>
-            <th>Earthquake</th>
-            <th>Overall</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {risks.map((zone) => (
-            <tr key={zone.zone} style={{ borderBottom: "1px solid #eee" }}>
-              <td>{zone.zone}</td>
-              <td>{zone.flood_risk}</td>
-              <td>{zone.cyclone_risk}</td>
-              <td>{zone.earthquake_risk}</td>
-              <td>{zone.overall_risk}</td>
-              <td style={{ color: riskColor(zone.label), fontWeight: "bold" }}>{zone.label}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <div style={cardStyle}>
+          <h3 style={{ color: "#fff" }}>🆘 Citizen SOS</h3>
+          <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
+            <select value={sosSeverity} onChange={e => setSosSeverity(e.target.value)}>
+              <option>Stranded</option>
+              <option>Injured</option>
+              <option>Need Medical Help</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Brief note (optional)"
+              value={sosNote}
+              onChange={e => setSosNote(e.target.value)}
+              style={{ flex: 1, minWidth: 150, padding: "6px 10px" }}
+            />
+            <button onClick={submitSos} style={{ background: "#ea580c", color: "white", border: "none", padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+              SEND SOS
+            </button>
+          </div>
+
+          <div style={{ maxHeight: 150, overflowY: "auto" }}>
+            {sosReports.length === 0 && <p style={{ color: "#94a3b8" }}>No reports yet.</p>}
+            {sosReports.slice().reverse().map((r) => (
+              <div key={r.id} style={{ padding: 8, borderBottom: "1px solid rgba(255,255,255,0.1)", fontSize: 14 }}>
+                <b>{r.severity}</b> — {r.note || "No additional details"}
+                {r.lat && <span style={{ color: "#94a3b8" }}> ({r.lat.toFixed(3)}, {r.lng.toFixed(3)})</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ ...cardStyle, padding: 0, overflow: "hidden" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ textAlign: "left", borderBottom: "2px solid rgba(255,255,255,0.2)", color: "#fff" }}>
+                <th style={{ padding: 12 }}>Zone</th>
+                <th style={{ padding: 12 }}>Flood</th>
+                <th style={{ padding: 12 }}>Cyclone</th>
+                <th style={{ padding: 12 }}>Earthquake</th>
+                <th style={{ padding: 12 }}>Overall</th>
+                <th style={{ padding: 12 }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {risks.map((zone) => (
+                <tr key={zone.zone} style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                  <td style={{ padding: 12 }}>{zone.zone}</td>
+                  <td style={{ padding: 12 }}>{zone.flood_risk}</td>
+                  <td style={{ padding: 12 }}>{zone.cyclone_risk}</td>
+                  <td style={{ padding: 12 }}>{zone.earthquake_risk}</td>
+                  <td style={{ padding: 12 }}>{zone.overall_risk}</td>
+                  <td style={{ padding: 12, color: riskColor(zone.label), fontWeight: "bold" }}>{zone.label}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
     </div>
   );
 }
